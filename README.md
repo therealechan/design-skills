@@ -11,3 +11,27 @@ Reusable design skills for AI agents. They encode layout, typography, color, dat
 | [`motion-micro-interactions`](motion-micro-interactions/SKILL.md) | UI motion, gestures, toasts, progress, toggles, and micro-interactions |
 
 Each skill is a `SKILL.md` with YAML frontmatter (`name`, `description`), actionable rules, do/don't examples, a review checklist, and source links.
+
+## Live examples
+
+Each skill has a working example page built by following its rules. Browse them all at **[design.echan.work](https://design.echan.work/)**.
+
+### [UI visual craft](https://design.echan.work/ui-visual-craft/)
+
+Spacing, hierarchy, a restrained palette, and paired Latin/CJK type, with no decorative filler.
+
+[![UI visual craft example](examples/ui-visual-craft/screenshot.png)](https://design.echan.work/ui-visual-craft/)
+
+### [Data viz dashboard](https://design.echan.work/data-viz-dashboard/)
+
+A cell-chart dashboard: related metrics in one view, a shared scale, and tabular numbers.
+
+[![Data viz dashboard example](examples/data-viz-dashboard/screenshot.png)](https://design.echan.work/data-viz-dashboard/)
+
+### [Motion micro-interactions](https://design.echan.work/motion-micro-interactions/)
+
+Motion that explains the action: upload, toggle, and gesture feedback with physical feel. [Watch the demo video](examples/motion-micro-interactions/demo.mp4).
+
+[![Motion micro-interactions example](examples/motion-micro-interactions/screenshot.png)](https://design.echan.work/motion-micro-interactions/)
+
+The example sources live in [`examples/`](examples/). They are static HTML, served by a Cloudflare Worker with static assets.

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design skills — examples</title>
+<meta name="description" content="Live examples for three agent design skills: UI visual craft, data viz dashboards, and motion micro-interactions. Each page follows its SKILL.md rules and review checklist.">
+<meta property="og:title" content="Design skills — examples">
+<meta property="og:description" content="UI visual craft · Data viz dashboard · Motion micro-interactions — what each agent skill produces.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://design.echan.work/">
+<meta property="og:image" content="https://design.echan.work/screenshot.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://design.echan.work/screenshot.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F4F3EF;--surface:#fff;--ink:#1A1C20;--ink-2:#474B52;--ink-3:#6A6E75;--line:rgba(26,28,32,.08);--line-2:rgba(26,28,32,.14);
+  --glow:inset 0 1px 0 rgba(255,255,255,.95);--shadow:0 1px 1px rgba(20,22,26,.03),0 2px 4px rgba(20,22,26,.03),0 12px 28px -14px rgba(20,22,26,.12);
+  --font:"Barlow","Noto Sans TC","Noto Sans CJK TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}
+body{font:400 14px/22px var(--font);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+.page{max-width:1160px;margin:0 auto;padding:72px 40px 40px}
+.meta{font-size:12px;line-height:16px;color:var(--ink-3)}
+h1{font-size:34px;line-height:40px;font-weight:600;letter-spacing:-.015em;margin:8px 0 12px}
+.lede{max-width:560px;color:var(--ink-2);font-size:15px;line-height:24px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:48px}
+a.card{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--glow),var(--shadow);text-decoration:none;color:inherit;overflow:hidden;transition:transform .2s cubic-bezier(.22,1,.36,1),box-shadow .2s}
+a.card:hover{transform:translateY(-2px);box-shadow:var(--glow),0 2px 4px rgba(20,22,26,.04),0 20px 36px -16px rgba(20,22,26,.2)}
+a.card:focus-visible{outline:2px solid #2448B8;outline-offset:3px}
+.thumb{aspect-ratio:16/10;margin:8px 8px 0;border-radius:9px;overflow:hidden;background:#EFEEE9;box-shadow:inset 0 0 0 1px var(--line)}
+.thumb img{width:100%;height:100%;object-fit:cover;object-position:top left;display:block}
+.body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:4px}
+.body h2{font-size:16px;line-height:22px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.body h2 svg{width:16px;height:16px;stroke:var(--ink-3);fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s,stroke .2s}
+a.card:hover h2 svg{transform:translate(2px,-2px);stroke:var(--ink)}
+.body p{color:var(--ink-2)}
+.credits{margin-top:56px;display:flex;gap:16px;flex-wrap:wrap}
+.credits a{color:var(--ink-2);text-decoration:none;border-bottom:1px solid var(--line-2)}
+.credits a:hover{color:var(--ink)}
+@media (max-width:900px){.grid{grid-template-columns:1fr 1fr}}
+@media (max-width:600px){.page{padding:40px 16px 32px}.grid{grid-template-columns:1fr}h1{font-size:28px;line-height:34px}}
+@media (prefers-reduced-motion:reduce){a.card,a.card h2 svg{transition:none}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="meta">Design skills · 設計技能示範</div>
+  <h1>三個設計 skill，三個示範</h1>
+  <p class="lede">Each page is built by following one SKILL.md and its review checklist — so you can see what an agent produces with the skill applied.</p>
+
+  <div class="grid">
+    <a class="card" href="ui-visual-craft/">
+      <div class="thumb"><img src="ui-visual-craft/screenshot.png" alt="Bilingual workspace settings screen" loading="lazy"></div>
+      <div class="body"><h2>UI visual craft <svg viewBox="0 0 24 24"><path d="M7 7h10v10M7 17 17 7"/></svg></h2><p>間距、層級、單一強調色、中英字體配對。</p></div>
+    </a>
+    <a class="card" href="data-viz-dashboard/">
+      <div class="thumb"><img src="data-viz-dashboard/screenshot.png" alt="Monthly returns cell chart dashboard" loading="lazy"></div>
+      <div class="body"><h2>Data viz dashboard <svg viewBox="0 0 24 24"><path d="M7 7h10v10M7 17 17 7"/></svg></h2><p>共用尺度嘅月度 cell chart、表格數字、設計過嘅空白狀態。</p></div>
+    </a>
+    <a class="card" href="motion-micro-interactions/">
+      <div class="thumb"><img src="motion-micro-interactions/motion-1.png" alt="Motion demo with upload, toggle, progress, drag and toasts" loading="lazy"></div>
+      <div class="body"><h2>Motion micro-interactions <svg viewBox="0 0 24 24"><path d="M7 7h10v10M7 17 17 7"/></svg></h2><p>上傳吸收、日夜切換、進度、通知堆疊、橡皮筋拖曳。</p></div>
+    </a>
+  </div>
+
+  <footer class="credits meta">
+    <span>Example data only</span>
+    <a href="https://github.com/therealechan/design-skills">GitHub · therealechan/design-skills</a>
+  </footer>
+</div>
+</body>
+</html>

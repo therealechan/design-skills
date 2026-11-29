@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motion & micro-interactions — example · Design skills</title>
+<meta name="description" content="Interactive demo of the motion-micro-interactions skill: an upload control that stretches around a file, a finished day/night toggle, a readable progress checklist, stacked agent toasts, and a draggable card with rubber banding and momentum.">
+<meta property="og:title" content="Motion & micro-interactions — example">
+<meta property="og:description" content="Motion that explains the action: upload absorb, day/night toggle, progress, stacked toasts, rubber-band drag.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://design.echan.work/motion-micro-interactions/">
+<meta property="og:image" content="https://design.echan.work/motion-micro-interactions/screenshot.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://design.echan.work/motion-micro-interactions/screenshot.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s8:32px;--s10:40px;--s12:48px;
+  --bg:#F4F3EF;--surface:#FFFFFF;--sunken:#EFEEE9;
+  --ink:#1A1C20;--ink-2:#474B52;--ink-3:#6A6E75;--line:rgba(26,28,32,.08);--line-2:rgba(26,28,32,.14);
+  --accent:#2448B8;--accent-ink:#1A3690;--accent-wash:#E6EBFA;
+  --ok:#2A7A52;--warn:#A86A12;
+  --r:14px;--r-sm:10px;
+  --glow:inset 0 1px 0 rgba(255,255,255,.95);
+  --shadow:0 1px 1px rgba(20,22,26,.03),0 2px 4px rgba(20,22,26,.03),0 12px 28px -14px rgba(20,22,26,.1);
+  --out:cubic-bezier(.22,1,.36,1);      /* ease-out for enter */
+  --in:cubic-bezier(.55,0,.75,.2);      /* hint of ease-in for exit */
+  --spring:cubic-bezier(.34,1.32,.64,1);/* small overshoot, used once per control */
+  --t-fast:180ms;--t-mid:280ms;--t-move:420ms;
+  --font:"Barlow","Noto Sans TC","Noto Sans CJK TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+}
+.rm{--t-fast:1ms;--t-mid:120ms;--t-move:120ms}
+*{box-sizing:border-box;margin:0}
+body{font:400 14px/20px var(--font);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.meta{font-size:12px;line-height:16px;color:var(--ink-3)}
+button{font:inherit;color:inherit}
+
+.page{max-width:1240px;margin:0 auto;padding:var(--s8) var(--s10) var(--s8)}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--s6);margin-bottom:var(--s8)}
+h1{font-size:26px;line-height:32px;font-weight:600;letter-spacing:-.01em}
+.crumb{margin-bottom:var(--s1)}
+.rm-toggle{display:flex;align-items:center;gap:var(--s3);color:var(--ink-2);cursor:pointer;user-select:none}
+.sw{position:relative;width:36px;height:20px;border-radius:999px;background:#D6D4CE;border:none;cursor:pointer;transition:background var(--t-mid)}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform var(--t-mid) var(--out)}
+.sw[aria-checked="true"]{background:var(--ink)}
+.sw[aria-checked="true"]::after{transform:translateX(16px)}
+
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s5)}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--glow),var(--shadow);display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.tile.wide{grid-column:span 2}
+.tile-h{display:flex;align-items:baseline;gap:var(--s2);padding:var(--s4) var(--s5) 0}
+.tile-h h2{font-size:14px;line-height:20px;font-weight:600}
+.tile-h .n{font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.stage{position:relative;flex:1;min-height:224px;margin:var(--s4) var(--s5);border-radius:var(--r-sm);background:var(--sunken);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden;transition:background var(--t-move) var(--out)}
+.cap{padding:0 var(--s5) var(--s4)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);height:36px;padding:0 var(--s4);border-radius:var(--r-sm);border:1px solid var(--line-2);background:var(--surface);font-weight:500;cursor:pointer;box-shadow:var(--glow),0 1px 2px rgba(20,22,26,.05);transition:border-color var(--t-fast),transform 100ms;white-space:nowrap}
+.btn:hover{border-color:rgba(26,28,32,.24)}
+.btn:active{transform:translateY(1px)}
+.btn:focus-visible,.sw:focus-visible,.dn:focus-visible,.up-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ── 01 Upload: the control stretches around the file, then absorbs it ── */
+.up-stage{display:grid;place-items:center}
+.file{position:absolute;left:50%;top:44px;transform:translateX(-50%);display:flex;align-items:center;gap:var(--s2);padding:8px 12px 8px 10px;background:var(--surface);border-radius:10px;border:1px solid var(--line-2);box-shadow:var(--glow),0 2px 6px rgba(20,22,26,.06),0 10px 20px -10px rgba(20,22,26,.18);cursor:grab;z-index:3;touch-action:none;white-space:nowrap}
+.file .ext{width:26px;height:30px;border-radius:5px;background:var(--accent-wash);color:var(--accent-ink);display:grid;place-items:center;font-size:9px;font-weight:600;letter-spacing:.04em}
+.file b{display:block;font-weight:500;font-size:13px;line-height:16px}
+.up-btn{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);height:48px;width:172px;border-radius:24px;border:1px solid var(--accent-ink);background:var(--accent);color:#fff;font-weight:500;display:flex;align-items:center;justify-content:center;gap:var(--s2);cursor:pointer;overflow:hidden;z-index:2;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 2px 4px rgba(26,54,144,.2),0 10px 24px -10px rgba(26,54,144,.5);
+  transition:width var(--t-move) var(--spring),height var(--t-move) var(--spring),border-radius var(--t-move) var(--spring),background var(--t-mid)}
+.up-btn .fill{position:absolute;inset:0;transform-origin:left;transform:scaleX(0);background:rgba(255,255,255,.16)}
+.up-btn .lbl{position:relative;display:flex;align-items:center;gap:var(--s2);transition:opacity var(--t-fast)}
+.up-btn.over{width:236px;height:76px;border-radius:22px}
+.up-btn.done{background:var(--ok);border-color:#1F5E3E}
+.up-reset{position:absolute;right:10px;top:10px;opacity:0;pointer-events:none;transition:opacity var(--t-mid)}
+.up-reset.on{opacity:1;pointer-events:auto}
+.btn.sm{height:28px;padding:0 10px;font-size:12px}
+
+/* ── 02 Day / night: thumb, icon and surface arrive together ── */
+.dn-stage{display:grid;place-items:center}
+.dn-stage.night{background:#1D2236}
+@property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
+.dn{position:relative;width:128px;height:60px;border-radius:30px;border:none;cursor:pointer;padding:0;
+  background:linear-gradient(180deg,#BFD9F2,#E4EFFA);box-shadow:inset 0 1px 2px rgba(20,40,80,.18),0 1px 0 rgba(255,255,255,.7);transition:background var(--t-move) var(--out)}
+.dn::before{content:"";position:absolute;inset:-2px;border-radius:32px;padding:2px;background:conic-gradient(from var(--a),transparent 0 70%,rgba(255,255,255,.95) 82%,transparent 94%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0}
+.dn.sweep::before{animation:sweep 700ms var(--out)}
+@keyframes sweep{0%{--a:0deg;opacity:1}85%{opacity:1}100%{--a:360deg;opacity:0}}
+.dn[aria-checked="true"]{background:linear-gradient(180deg,#141A31,#2A3358)}
+.stars i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;opacity:0;transform:scale(.2);transition:opacity var(--t-mid),transform var(--t-move) var(--out)}
+.dn[aria-checked="true"] .stars i{opacity:.85;transform:scale(1)}
+.dn[aria-checked="true"] .stars i:nth-child(2){transition-delay:40ms}.dn[aria-checked="true"] .stars i:nth-child(3){transition-delay:80ms}
+.thumb{position:absolute;top:6px;left:6px;width:48px;height:48px;border-radius:50%;
+  background:rgba(255,255,255,.42);-webkit-backdrop-filter:blur(8px) saturate(1.4);backdrop-filter:blur(8px) saturate(1.4);
+  border:1px solid rgba(255,255,255,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 2px 6px rgba(20,30,60,.18),0 8px 16px -8px rgba(20,30,60,.35);
+  display:grid;place-items:center;transition:transform var(--t-move) var(--spring),background var(--t-move)}
+.dn[aria-checked="true"] .thumb{transform:translateX(68px);background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35)}
+.thumb svg{width:26px;height:26px;overflow:visible}
+.sun-core{fill:#F2B33D;transition:fill var(--t-move)}
+.dn[aria-checked="true"] .sun-core{fill:#EDEFF7}
+.rays line{stroke:#F2B33D;stroke-width:2;stroke-linecap:round;transform-origin:12px 12px;transition:transform var(--t-mid) var(--out),opacity var(--t-fast)}
+.dn[aria-checked="true"] .rays line{transform:scale(.3) rotate(45deg);opacity:0}
+.bite{transition:transform var(--t-move) var(--out)}
+.dn:not([aria-checked="true"]) .bite{transform:translate(14px,-14px)}
+.particles i{position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1.5px;border-radius:50%;background:#EDEFF7;opacity:0}
+.dn-label{position:absolute;bottom:18px;left:0;right:0;text-align:center;font-size:12px;color:var(--ink-3);transition:color var(--t-move)}
+.dn-stage.night .dn-label{color:#9AA3BF}
+
+/* ── 03 Progress checklist: readable even if the motion is ignored ── */
+.pg-stage{padding:var(--s5);display:flex;flex-direction:column;gap:var(--s4);background:var(--surface)}
+.pg-top{display:flex;justify-content:space-between;align-items:baseline}
+.pg-top b{font-size:22px;line-height:28px;font-weight:500}
+.track{height:6px;border-radius:3px;background:var(--sunken);overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+.track i{display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(0);background:var(--ink);border-radius:3px;transition:transform 520ms var(--out)}
+.steps{list-style:none;padding:0;display:flex;flex-direction:column;gap:var(--s3)}
+.steps li{display:flex;align-items:center;gap:var(--s3);color:var(--ink);transition:color var(--t-mid)}
+.steps li.done{color:var(--ink-3)}
+.steps li.active .box{border-color:var(--ink)}
+.box{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line-2);display:grid;place-items:center;transition:background var(--t-mid),border-color var(--t-mid);flex:none}
+.box svg{width:12px;height:12px;stroke:#fff;stroke-width:2.5;fill:none;stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset 320ms var(--out) 80ms}
+.done .box{background:var(--ok);border-color:var(--ok)}
+.done .box svg{stroke-dashoffset:0}
+.steps .spin{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--line-2);border-top-color:var(--ink);animation:rot .8s linear infinite;display:none}
+.steps li.active .spin{display:block}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+/* ── 04 Draggable card: rubber banding + momentum ── */
+.drag-stage{min-height:236px;cursor:default}
+.dcard{position:absolute;left:0;top:0;width:220px;padding:var(--s4);background:var(--surface);border:1px solid var(--line-2);border-radius:12px;cursor:grab;touch-action:none;user-select:none;will-change:transform;
+  box-shadow:var(--glow),0 1px 2px rgba(20,22,26,.05),0 10px 24px -12px rgba(20,22,26,.2);transition:box-shadow var(--t-fast),scale var(--t-fast) var(--out)}
+.dcard.grab{cursor:grabbing;scale:1.02;box-shadow:var(--glow),0 2px 4px rgba(20,22,26,.06),0 24px 40px -16px rgba(20,22,26,.32)}
+.dcard .row{display:flex;justify-content:space-between;align-items:center}
+.dcard b{font-size:22px;line-height:28px;font-weight:500;color:var(--ok)}
+.mini{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;margin-top:var(--s3)}
+.mini i{height:14px;border-radius:2px}
+.grip{color:var(--ink-3)}
+.readout{position:absolute;right:12px;bottom:10px;font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+
+/* ── 05 Toasts: stack quietly, never block ── */
+.ts-stage{display:flex;flex-direction:column;align-items:center;padding-top:var(--s6)}
+.toasts{position:absolute;left:16px;right:16px;bottom:16px;height:0}
+.toast{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:flex-start;gap:var(--s3);padding:12px 12px 12px 14px;background:var(--surface);border:1px solid var(--line-2);border-radius:12px;
+  box-shadow:var(--glow),0 2px 4px rgba(20,22,26,.05),0 12px 24px -12px rgba(20,22,26,.22);transform-origin:50% 100%;
+  transition:transform var(--t-move) var(--out),opacity var(--t-mid) var(--out)}
+.toast .ic{margin-top:2px}
+.toast.ok .ic{color:var(--ok)}.toast.warn .ic{color:var(--warn)}.toast.info .ic{color:var(--accent)}
+.toast .tx{flex:1;min-width:0}
+.toast .tx b{display:block;font-weight:500;font-size:13px;line-height:18px}
+.toast .x{all:unset;cursor:pointer;color:var(--ink-3);padding:2px;border-radius:6px}
+.toast .x:hover{color:var(--ink);background:var(--sunken)}
+
+.credits{margin-top:var(--s8);display:flex;gap:var(--s4);flex-wrap:wrap}
+.credits a{color:var(--ink-2);text-decoration:none;border-bottom:1px solid var(--line-2)}
+.credits a:hover{color:var(--ink)}
+
+@media (max-width:980px){
+  .grid{grid-template-columns:1fr 1fr}
+  .tile.wide{grid-column:span 2}
+}
+@media (max-width:640px){
+  .page{padding:var(--s6) var(--s4)}
+  .top{flex-direction:column;align-items:flex-start}
+  .grid{grid-template-columns:1fr}
+  .tile.wide{grid-column:auto}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- Lucide icons (ISC) -->
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-cc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></symbol>
+  <symbol id="i-bot" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+</svg>
+
+<div class="page">
+  <header class="top">
+    <div>
+      <div class="crumb meta">Design skills · motion-micro-interactions</div>
+      <h1>動效與微交互 Motion</h1>
+    </div>
+    <label class="rm-toggle meta" id="rmLabel">減少動態 Reduce motion <button class="sw" role="switch" aria-checked="false" id="rmSw" aria-label="Reduce motion"></button></label>
+  </header>
+
+  <div class="grid">
+    <!-- 01 Upload -->
+    <section class="tile">
+      <div class="tile-h"><span class="n">01</span><h2>上傳 Upload</h2></div>
+      <div class="stage up-stage" id="upStage">
+        <div class="file" id="file"><span class="ext">PDF</span><span><b>Q3-review.pdf</b><span class="meta">2.4 MB</span></span></div>
+        <button class="up-btn" id="upBtn"><span class="fill" id="upFill"></span><span class="lbl" id="upLbl"><svg class="i"><use href="#i-upload"/></svg>上傳 Upload</span></button>
+        <button class="btn sm up-reset" id="upReset"><svg class="i" style="width:13px;height:13px"><use href="#i-rotate"/></svg>重來</button>
+        <input type="file" id="upInput" hidden>
+      </div>
+      <p class="cap meta">把檔案拖到按鈕，或直接點按鈕。</p>
+    </section>
+
+    <!-- 02 Day / night -->
+    <section class="tile">
+      <div class="tile-h"><span class="n">02</span><h2>日夜切換 Theme</h2></div>
+      <div class="stage dn-stage" id="dnStage">
+        <button class="dn" role="switch" aria-checked="false" aria-label="Dark mode" id="dn">
+          <span class="stars"><i style="left:22px;top:16px"></i><i style="left:40px;top:34px"></i><i style="left:30px;top:44px;width:2px;height:2px"></i></span>
+          <span class="thumb">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <defs><mask id="moonMask"><rect x="-6" y="-6" width="36" height="36" fill="#fff"/><circle class="bite" cx="16" cy="8" r="7" fill="#000"/></mask></defs>
+              <g class="rays"><line x1="12" y1="1.5" x2="12" y2="3.5"/><line x1="12" y1="20.5" x2="12" y2="22.5"/><line x1="1.5" y1="12" x2="3.5" y2="12"/><line x1="20.5" y1="12" x2="22.5" y2="12"/><line x1="4.6" y1="4.6" x2="6" y2="6"/><line x1="18" y1="18" x2="19.4" y2="19.4"/><line x1="4.6" y1="19.4" x2="6" y2="18"/><line x1="18" y1="6" x2="19.4" y2="4.6"/></g>
+              <circle class="sun-core" cx="12" cy="12" r="7" mask="url(#moonMask)"/>
+            </svg>
+            <span class="particles" id="parts"></span>
+          </span>
+        </button>
+        <span class="dn-label" id="dnLabel">日間 Light</span>
+      </div>
+      <p class="cap meta">滑塊、圖示同背景一齊到位。</p>
+    </section>
+
+    <!-- 03 Progress -->
+    <section class="tile">
+      <div class="tile-h"><span class="n">03</span><h2>進度 Progress</h2></div>
+      <div class="stage pg-stage">
+        <div class="pg-top"><span class="meta">設定工作區</span><b id="pgPct">0%</b></div>
+        <div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" id="pgBar"><i id="pgFill"></i></div>
+        <ul class="steps" id="steps">
+          <li><span class="box"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>連接帳戶 Connect<span style="flex:1"></span><span class="spin"></span></li>
+          <li><span class="box"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>匯入資料 Import<span style="flex:1"></span><span class="spin"></span></li>
+          <li><span class="box"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>設定提醒 Alerts<span style="flex:1"></span><span class="spin"></span></li>
+          <li><span class="box"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>邀請成員 Invite<span style="flex:1"></span><span class="spin"></span></li>
+        </ul>
+        <div style="margin-top:auto"><button class="btn" id="pgBtn">開始 Start</button></div>
+      </div>
+      <p class="cap meta">只有進行中嗰步會轉。</p>
+    </section>
+
+    <!-- 04 Drag -->
+    <section class="tile wide">
+      <div class="tile-h"><span class="n">04</span><h2>拖曳 Drag</h2></div>
+      <div class="stage drag-stage" id="dragStage">
+        <div class="dcard" id="dcard">
+          <div class="row"><span class="meta">Example · 月度</span><svg class="i grip"><use href="#i-grip"/></svg></div>
+          <b>+11.8%</b>
+          <div class="mini" id="mini"></div>
+        </div>
+        <span class="readout" id="readout">v 0 px/s</span>
+      </div>
+      <p class="cap meta">甩出去：邊緣有阻力，放手有慣性，最後停喺界內。</p>
+    </section>
+
+    <!-- 05 Toasts -->
+    <section class="tile">
+      <div class="tile-h"><span class="n">05</span><h2>通知 Toasts</h2></div>
+      <div class="stage ts-stage" id="tsStage">
+        <button class="btn" id="tsBtn"><svg class="i"><use href="#i-bot"/></svg>模擬代理事件</button>
+        <div class="toasts" id="toasts"></div>
+      </div>
+      <p class="cap meta">只用於代理或系統事件；滑過可展開。</p>
+    </section>
+  </div>
+
+  <footer class="credits meta">
+    <span>Example · motion-micro-interactions</span>
+    <a href="../">All examples</a>
+    <a href="https://github.com/therealechan/design-skills/blob/main/motion-micro-interactions/SKILL.md">SKILL.md</a>
+    <a href="https://github.com/therealechan/design-skills">GitHub</a>
+  </footer>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const mq=matchMedia('(prefers-reduced-motion: reduce)');
+let preview=false;
+const RM=()=>mq.matches||preview;
+function syncRM(){document.documentElement.classList.toggle('rm',RM());$('rmSw').setAttribute('aria-checked',RM())}
+mq.addEventListener('change',syncRM);
+$('rmSw').addEventListener('click',e=>{e.preventDefault();preview=!preview;syncRM()});
+syncRM();
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ── 01 Upload ── */
+const file=$('file'),upBtn=$('upBtn'),upFill=$('upFill'),upLbl=$('upLbl');
+let upBusy=false;
+function setLbl(html){upLbl.style.opacity=0;setTimeout(()=>{upLbl.innerHTML=html;upLbl.style.opacity=1},RM()?0:120)}
+async function upload(fromDrag){
+  if(upBusy)return; upBusy=true;
+  const fr=file.getBoundingClientRect(), br=upBtn.getBoundingClientRect();
+  const dx=(br.left+br.width/2)-(fr.left+fr.width/2), dy=(br.top+br.height/2)-(fr.top+fr.height/2);
+  const cur=new DOMMatrix(getComputedStyle(file).transform);
+  if(RM()){
+    file.animate([{opacity:1},{opacity:0}],{duration:120,fill:'forwards'});
+  }else{
+    // 1. file travels into the control (ease-in-out, ~380ms)
+    await file.animate([{transform:cur.toString()},{transform:`translate(${cur.e+dx}px,${cur.f+dy}px) scale(.82)`}],{duration:fromDrag?220:380,easing:'cubic-bezier(.65,0,.35,1)',fill:'forwards'}).finished;
+    // 2. control stretches around it
+    upBtn.classList.add('over'); file.style.zIndex=3;
+    await wait(300);
+    // 3. absorb: file shrinks into the control, control snaps back to rest
+    file.animate([{transform:`translate(${cur.e+dx}px,${cur.f+dy}px) scale(.82)`,opacity:1},{transform:`translate(${cur.e+dx}px,${cur.f+dy+4}px) scale(.2)`,opacity:0}],{duration:220,easing:'cubic-bezier(.55,0,.75,.2)',fill:'forwards'});
+    await wait(140); upBtn.classList.remove('over');
+  }
+  // 4. progress inside the control (real-looking, readable as a number)
+  setLbl('上傳中 <span id="upPct">0%</span>');
+  const dur=RM()?900:1500, t0=performance.now();
+  await new Promise(res=>{(function f(t){const p=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-p,2.2);
+    upFill.style.transform=`scaleX(${e})`; const el=$('upPct'); if(el)el.textContent=Math.round(e*100)+'%';
+    p<1?requestAnimationFrame(f):res()})(t0)});
+  upBtn.classList.add('done'); upFill.style.transform='scaleX(0)';
+  setLbl('<svg class="i"><use href="#i-check"/></svg>已上傳 Uploaded');
+  $('upReset').classList.add('on');
+}
+function resetUpload(){
+  file.getAnimations().forEach(a=>a.cancel()); file.style.transform='';
+  file.animate([{opacity:0,transform:'translateX(-50%) translateY(-6px)'},{opacity:1,transform:'translateX(-50%)'}],{duration:RM()?1:240,easing:'cubic-bezier(.22,1,.36,1)'});
+  upBtn.classList.remove('done'); setLbl('<svg class="i"><use href="#i-upload"/></svg>上傳 Upload');
+  $('upReset').classList.remove('on'); upBusy=false;
+}
+upBtn.addEventListener('click',()=>upload(false));
+$('upReset').addEventListener('click',resetUpload);
+// drag the chip onto the button
+(function(){
+  let sx,sy,drag=false;
+  file.addEventListener('pointerdown',e=>{if(upBusy)return;drag=true;sx=e.clientX;sy=e.clientY;file.setPointerCapture(e.pointerId);file.style.cursor='grabbing'});
+  file.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-sx,dy=e.clientY-sy;
+    file.style.transform=`translate(calc(-50% + ${dx}px),${dy}px) rotate(${Math.max(-6,Math.min(6,dx/20))}deg)`;
+    const br=upBtn.getBoundingClientRect(), near=e.clientY>br.top-30&&e.clientX>br.left-20&&e.clientX<br.right+20;
+    upBtn.classList.toggle('over',near)});
+  file.addEventListener('pointerup',e=>{if(!drag)return;drag=false;file.style.cursor='';
+    if(upBtn.classList.contains('over')){upBtn.classList.remove('over');file.style.transform=getComputedStyle(file).transform;upload(true)}
+    else file.animate([{transform:getComputedStyle(file).transform},{transform:'translateX(-50%)'}],{duration:RM()?1:360,easing:'cubic-bezier(.22,1,.36,1)'}).finished.then(()=>file.style.transform='');
+  });
+})();
+// real files dropped onto the stage also work
+$('upStage').addEventListener('dragover',e=>{e.preventDefault();upBtn.classList.add('over')});
+$('upStage').addEventListener('dragleave',()=>upBtn.classList.remove('over'));
+$('upStage').addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f){file.querySelector('b').textContent=f.name.slice(0,22);file.querySelector('.meta').textContent=(f.size/1048576).toFixed(1)+' MB'}upBtn.classList.remove('over');upload(false)});
+
+/* ── 02 Day / night ── */
+const dn=$('dn');
+const P=[[0,-10],[7,-7],[10,0],[7,7],[0,10],[-7,7],[-10,0],[-7,-7]];
+$('parts').innerHTML='<i></i>'.repeat(8);
+function toggleDN(){
+  const night=dn.getAttribute('aria-checked')!=='true';
+  dn.setAttribute('aria-checked',night);
+  $('dnStage').classList.toggle('night',night);
+  $('dnLabel').textContent=night?'夜間 Dark':'日間 Light';
+  if(RM())return;
+  dn.classList.remove('sweep');void dn.offsetWidth;dn.classList.add('sweep');
+  // particles: rays scatter and resolve into the new icon
+  [...$('parts').children].forEach((p,i)=>{const [x,y]=P[i];
+    p.animate(night
+      ?[{transform:`translate(${x*1.3}px,${y*1.3}px)`,opacity:0},{opacity:1,offset:.3},{transform:`translate(${x*.4-2}px,${y*.4+1}px)`,opacity:0}]
+      :[{transform:'translate(0,0)',opacity:0},{opacity:.9,offset:.4},{transform:`translate(${x*1.4}px,${y*1.4}px)`,opacity:0}],
+      {duration:460,delay:i*12,easing:'cubic-bezier(.22,1,.36,1)'})});
+}
+dn.addEventListener('click',toggleDN);
+
+/* ── 03 Progress ── */
+const steps=[...$('steps').children];let pgRun=false;
+function setPg(n){$('pgFill').style.transform=`scaleX(${n/4})`;$('pgPct').textContent=Math.round(n/4*100)+'%';$('pgBar').setAttribute('aria-valuenow',n)}
+async function runProgress(){
+  if(pgRun)return;pgRun=true;
+  steps.forEach(s=>s.className='');setPg(0);$('pgBtn').textContent='進行中…';$('pgBtn').disabled=true;
+  for(let i=0;i<4;i++){steps[i].classList.add('active');await wait(RM()?350:[700,1000,600,800][i]);steps[i].className='done';setPg(i+1)}
+  $('pgBtn').textContent='重新開始 Restart';$('pgBtn').disabled=false;pgRun=false;
+}
+$('pgBtn').addEventListener('click',runProgress);
+
+/* ── 04 Drag: rubber band + velocity + momentum ── */
+const stage=$('dragStage'),card=$('dcard');
+$('mini').innerHTML=[2.4,-1.2,-3.4,1.8,3.1,.6,5.1,-.8,1.9,2.7,-1.6,.9].map(v=>`<i style="background:${v>=0?`rgba(42,122,82,${.15+.6*v/6})`:`rgba(176,90,53,${.15+.6*-v/6})`}"></i>`).join('');
+let x=0,y=0,vx=0,vy=0,raf=0,dragging=false,hist=[],ox=0,oy=0,startX=0,startY=0;
+const bounds=()=>({w:stage.clientWidth-card.offsetWidth,h:stage.clientHeight-card.offsetHeight});
+function rubber(v,min,max,dim){ // iOS-style resistance past an edge
+  if(v<min){const d=min-v;return min-(1-1/(d*.55/dim+1))*dim}
+  if(v>max){const d=v-max;return max+(1-1/(d*.55/dim+1))*dim}
+  return v}
+function place(px,py){card.style.transform=`translate(${px}px,${py}px)`}
+function center(){const b=bounds();x=b.w*.5;y=b.h*.5;place(x,y)}
+center();addEventListener('resize',()=>{if(!dragging&&!raf)center()});
+card.addEventListener('pointerdown',e=>{
+  cancelAnimationFrame(raf);raf=0;dragging=true;card.classList.add('grab');card.setPointerCapture(e.pointerId);
+  startX=e.clientX;startY=e.clientY;ox=x;oy=y;hist=[{t:performance.now(),x:e.clientX,y:e.clientY}];
+});
+card.addEventListener('pointermove',e=>{
+  if(!dragging)return;const b=bounds();
+  x=ox+e.clientX-startX;y=oy+e.clientY-startY;
+  place(rubber(x,0,b.w,90),rubber(y,0,b.h,60));
+  hist.push({t:performance.now(),x:e.clientX,y:e.clientY});hist=hist.filter(h=>performance.now()-h.t<100);
+});
+function release(){
+  if(!dragging)return;dragging=false;card.classList.remove('grab');
+  const b=bounds();x=rubber(x,0,b.w,90);y=rubber(y,0,b.h,60);
+  const a=hist[0],z=hist[hist.length-1],dt=Math.max(16,z.t-a.t);
+  vx=(z.x-a.x)/dt*1000;vy=(z.y-a.y)/dt*1000;
+  if(RM()){x=Math.max(0,Math.min(b.w,x));y=Math.max(0,Math.min(b.h,y));card.animate([{transform:card.style.transform},{transform:`translate(${x}px,${y}px)`}],{duration:120});place(x,y);return}
+  let last=performance.now();
+  (function step(t){
+    const dt=Math.min(32,t-last)/1000;last=t;const b=bounds();
+    // momentum decays (friction); outside the bounds a spring pulls back
+    const fr=Math.pow(.0025,dt); vx*=fr;vy*=fr;
+    const k=170,c=2*Math.sqrt(k)*.9;
+    if(x<0)vx+=(-x*k- vx*c*.4)*dt; if(x>b.w)vx+=((b.w-x)*k- vx*c*.4)*dt;
+    if(y<0)vy+=(-y*k- vy*c*.4)*dt; if(y>b.h)vy+=((b.h-y)*k- vy*c*.4)*dt;
+    x+=vx*dt;y+=vy*dt;place(x,y);
+    $('readout').textContent=`v ${Math.round(Math.hypot(vx,vy))} px/s`;
+    const inside=x>=-.5&&x<=b.w+.5&&y>=-.5&&y<=b.h+.5;
+    if(Math.hypot(vx,vy)<6&&inside){x=Math.max(0,Math.min(b.w,x));y=Math.max(0,Math.min(b.h,y));place(x,y);raf=0;$('readout').textContent='v 0 px/s';return}
+    raf=requestAnimationFrame(step);
+  })(last);
+}
+card.addEventListener('pointerup',release);card.addEventListener('pointercancel',release);
+
+/* ── 05 Toasts ── */
+const TOASTS=[
+  {k:'ok',ic:'i-cc',t:'報告已整理',d:'Agent 完成 3 份週報草稿'},
+  {k:'warn',ic:'i-warn',t:'需要你確認',d:'1 個變更等待批准'},
+  {k:'info',ic:'i-info',t:'構建已開始 Build started',d:'design-skills · main'},
+  {k:'ok',ic:'i-cc',t:'部署成功 Deployed',d:'預覽連結已更新'}
+];
+let tIdx=0,stack=[],expanded=false;
+function layout(){
+  stack.forEach((el,i)=>{ // i=0 newest
+    const hidden=i>2;
+    let ty,sc,op;
+    if(expanded){let off=0;for(let j=0;j<i;j++)off+=stack[j].offsetHeight+8;ty=-off;sc=1;op=hidden?0:1}
+    else{ty=-i*10;sc=1-i*.05;op=hidden?0:1-i*.15}
+    el.style.transform=`translateY(${ty}px) scale(${sc})`;el.style.opacity=el.dataset.leaving?0:op;el.style.zIndex=10-i;
+    el.style.pointerEvents=hidden?'none':'auto';
+  });
+}
+function dismiss(el){
+  if(el.dataset.leaving)return;el.dataset.leaving=1;
+  el.style.transition=`transform ${RM()?1:200}ms cubic-bezier(.55,0,.75,.2),opacity ${RM()?120:200}ms`;
+  el.style.transform+=' translateY(12px)';el.style.opacity=0;
+  setTimeout(()=>{el.remove();stack=stack.filter(s=>s!==el);layout()},RM()?120:220);
+}
+function toast(){
+  const m=TOASTS[tIdx++%TOASTS.length];
+  const el=document.createElement('div');el.className='toast '+m.k;el.setAttribute('role','status');
+  el.innerHTML=`<svg class="i ic"><use href="#${m.ic}"/></svg><div class="tx"><b>${m.t}</b><span class="meta">${m.d}</span></div><button class="x" aria-label="Dismiss"><svg class="i" style="width:14px;height:14px"><use href="#i-x"/></svg></button>`;
+  el.querySelector('.x').onclick=()=>dismiss(el);
+  el.style.transition='none';el.style.opacity=0;el.style.transform=`translateY(${RM()?0:16}px) scale(${RM()?1:.98})`;
+  $('toasts').appendChild(el);stack.unshift(el);void el.offsetWidth;el.style.transition='';layout();
+  const timer=()=>{el._t=setTimeout(()=>expanded?timer():dismiss(el),5000)};timer();
+  if(stack.length>4)dismiss(stack[stack.length-1]);
+}
+$('tsBtn').addEventListener('click',toast);
+$('toasts').addEventListener('pointerenter',()=>{expanded=true;layout()});
+$('toasts').addEventListener('pointerleave',()=>{expanded=false;layout()});
+// Wider hover target than the zero-height container
+$('tsStage').addEventListener('pointerleave',()=>{if(expanded){expanded=false;layout()}});
+document.addEventListener('pointerover',e=>{if(e.target.closest&&e.target.closest('.toast')&&!expanded){expanded=true;layout()}});
+
+window.demo={upload,resetUpload,toggleDN,runProgress,toast,setExpanded:v=>{expanded=v;layout()},card:()=>card.getBoundingClientRect()};
+</script>
+</body>
+</html>

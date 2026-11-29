@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data viz dashboard — example · Design skills</title>
+<meta name="description" content="A monthly-returns dashboard built with the data-viz-dashboard skill: a 12-cell chart on one shared scale, tabular KPIs, quiet navigation, and designed empty and loading states. Example data only.">
+<meta property="og:title" content="Data viz dashboard — example">
+<meta property="og:description" content="Cell chart on a shared scale, tabular figures, quiet chrome, designed empty and loading states.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://design.echan.work/data-viz-dashboard/">
+<meta property="og:image" content="https://design.echan.work/data-viz-dashboard/screenshot.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://design.echan.work/data-viz-dashboard/screenshot.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s8:32px;--s10:40px;
+  --bg:#F4F3EF;--surface:#FFFFFF;--sunken:#F0EFEA;
+  --ink:#1A1C20;--ink-2:#474B52;--ink-3:#6A6E75;--line:rgba(26,28,32,.08);--line-2:rgba(26,28,32,.14);
+  --gain:#2A7A52;--gain-rgb:42,122,82;--loss:#B05A35;--loss-rgb:176,90,53;
+  --r:12px;--r-sm:8px;
+  --glow:inset 0 1px 0 rgba(255,255,255,.95);
+  --shadow:0 1px 1px rgba(20,22,26,.03),0 2px 4px rgba(20,22,26,.03),0 10px 24px -12px rgba(20,22,26,.08);
+  --font:"Barlow","Noto Sans TC","Noto Sans CJK TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+body{font:400 14px/20px var(--font);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.meta{font-size:12px;line-height:16px;color:var(--ink-3)}
+.num{font-variant-numeric:tabular-nums lining-nums;font-feature-settings:"tnum" 1,"lnum" 1}
+
+.app{display:grid;grid-template-columns:216px 1fr;min-height:100vh}
+.side{padding:var(--s5) var(--s3);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:var(--s6)}
+.brand{display:flex;align-items:center;gap:var(--s2);padding:0 var(--s2);font-weight:600;font-size:15px}
+.mark{width:22px;height:22px;border-radius:6px;background:var(--ink);display:grid;grid-template-columns:repeat(2,5px);gap:2px;place-content:center}
+.mark i{width:5px;height:5px;border-radius:1px;background:var(--bg)}
+.mark i:nth-child(2){opacity:.45}.mark i:nth-child(3){opacity:.7}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;align-items:center;gap:var(--s3);padding:6px var(--s2);border-radius:var(--r-sm);color:var(--ink-3);text-decoration:none;white-space:nowrap}
+.nav a:hover{color:var(--ink);background:rgba(26,28,32,.04)}
+.nav a[aria-current]{color:var(--ink);background:var(--surface);box-shadow:0 0 0 1px var(--line),0 1px 2px rgba(20,22,26,.04)}
+.side .bottom{margin-top:auto}
+
+.main{padding:var(--s8) var(--s10) var(--s8);min-width:0}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--s6);margin-bottom:var(--s6)}
+.crumb{display:flex;align-items:center;gap:var(--s2);margin-bottom:var(--s1)}
+.tag{display:inline-flex;align-items:center;height:20px;padding:0 var(--s2);border-radius:999px;border:1px dashed var(--line-2);font-size:11px;letter-spacing:.02em;color:var(--ink-2)}
+h1{font-size:26px;line-height:32px;font-weight:600;letter-spacing:-.01em}
+
+.seg{display:inline-flex;padding:3px;border-radius:10px;background:var(--sunken);box-shadow:inset 0 0 0 1px var(--line)}
+.seg button{all:unset;cursor:pointer;padding:5px 14px;border-radius:7px;color:var(--ink-3);font-weight:500;transition:background .15s,color .15s}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--glow),0 0 0 1px var(--line),0 1px 2px rgba(20,22,26,.06)}
+.seg button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--glow),var(--shadow)}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);padding:var(--s4) var(--s5);}
+.card-h h2{font-size:14px;line-height:20px;font-weight:600}
+
+/* KPI strip: one card, four cells, dividers — not four gradient cards */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:var(--s5)}
+.kpi{padding:var(--s4) var(--s5);display:flex;flex-direction:column;gap:var(--s1)}
+.kpi + .kpi{border-left:1px solid var(--line)}
+.kpi .v{font-size:28px;line-height:34px;font-weight:500;letter-spacing:-.01em}
+.kpi .d{display:flex;align-items:center;gap:6px}
+.up{color:var(--gain)}.down{color:var(--loss)}
+
+/* Cell chart */
+.cells{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;padding:0 var(--s5) var(--s5)}
+.cell{position:relative;border-radius:var(--r-sm);background:var(--sunken);height:156px;display:flex;flex-direction:column;justify-content:space-between;padding:var(--s2) var(--s2) 10px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+.cell .m{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;line-height:16px;color:var(--ink-3)}
+.cell .m b{font-weight:500;color:var(--ink-2)}
+.cell .plot{position:relative;flex:1;margin:6px 0}
+.cell .base{position:absolute;left:-8px;right:-8px;top:50%;height:1px;background:var(--line-2)}
+.cell .bar{position:absolute;left:30%;right:30%;border-radius:3px}
+.cell .val{font-size:15px;line-height:18px;font-weight:600;display:flex;align-items:center;gap:3px;justify-content:center}
+.cell .val svg{width:10px;height:10px}
+.cell .foot{display:flex;flex-direction:column;align-items:center;gap:2px}
+.cell .note{font-size:11px;line-height:14px;font-weight:500;padding:0 6px;border-radius:999px;background:rgba(255,255,255,.7)}
+.cell.pending{background:repeating-linear-gradient(135deg,transparent 0 6px,rgba(26,28,32,.035) 6px 7px),var(--surface)}
+.scale{display:flex;align-items:center;gap:var(--s2)}
+.scale .ramp{display:flex;gap:2px}
+.scale .ramp i{width:12px;height:8px;border-radius:2px}
+
+/* lower row */
+.lower{display:grid;grid-template-columns:2fr 1fr;gap:var(--s5);margin-top:var(--s5);align-items:start}
+.lower>*,.main>*{min-width:0}
+.years{padding:0 var(--s5) var(--s5);overflow-x:auto}
+.ytable{display:grid;grid-template-columns:56px repeat(12,minmax(36px,1fr)) 64px;gap:4px;min-width:640px;align-items:center}
+.ytable .h{font-size:12px;color:var(--ink-3);text-align:center}
+.ytable .y{font-weight:500;color:var(--ink-2)}
+.ytable .y.cur{color:var(--ink);font-weight:600}
+.ytable .c{height:30px;border-radius:5px;display:grid;place-items:center;font-size:12px;font-weight:500;box-shadow:inset 0 0 0 1px var(--line)}
+.ytable .t{text-align:right;font-weight:600}
+.ytable .row-cur{outline:1.5px solid var(--ink);outline-offset:1px}
+
+.states{display:flex;flex-direction:column;gap:var(--s5)}
+.state{padding:var(--s4) var(--s5) var(--s5)}
+.state .card-h{padding:0 0 var(--s3)}
+.ghost-cells{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin-bottom:var(--s3)}
+.ghost-cells i{height:22px;border-radius:4px;border:1px dashed var(--line-2)}
+.empty{display:flex;align-items:center;justify-content:space-between;gap:var(--s3)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 var(--s3);border-radius:var(--r-sm);border:1px solid var(--line-2);background:var(--surface);font:500 13px/1 var(--font);color:var(--ink);cursor:pointer;box-shadow:var(--glow),0 1px 2px rgba(20,22,26,.05);white-space:nowrap}
+.btn:hover{border-color:rgba(26,28,32,.24)}
+.skel{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;align-items:end;height:48px;margin-bottom:var(--s3)}
+.skel i,.skel-line{border-radius:4px;background:linear-gradient(90deg,#EEEDE8 0%,#F7F6F2 40%,#EEEDE8 80%);background-size:300% 100%;animation:sh 1.4s ease-in-out infinite}
+.skel-line{height:10px;width:60%}
+@keyframes sh{from{background-position:100% 0}to{background-position:0 0}}
+.status{display:inline-flex;align-items:center;gap:6px}
+.spin{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--line-2);border-top-color:var(--ink-2);animation:rot .8s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.skel i,.skel-line,.spin{animation:none}}
+
+.credits{margin-top:var(--s8);display:flex;gap:var(--s4);flex-wrap:wrap}
+.credits a{color:var(--ink-2);text-decoration:none;border-bottom:1px solid var(--line-2)}
+.credits a:hover{color:var(--ink)}
+
+@media (max-width:900px){
+  .app{grid-template-columns:1fr}
+  .side{flex-direction:row;align-items:center;gap:var(--s4);border-right:none;border-bottom:1px solid var(--line);padding:var(--s3) var(--s4);overflow-x:auto}
+  .side .bottom,.brand .bn{display:none}
+  .nav{flex-direction:row}
+  .nav a .en,.kpi .en,.scale .en{display:none}
+  .cell .note{font-size:10px;padding:0 4px}
+  .main{padding:var(--s5) var(--s4) var(--s8)}
+  .head{flex-direction:column;align-items:stretch;gap:var(--s4)}
+  .seg{align-self:flex-start}
+  .kpis{grid-template-columns:1fr 1fr}
+  .kpi:nth-child(3){border-left:none}
+  .kpi:nth-child(n+3){border-top:1px solid var(--line)}
+  .kpi .v{font-size:24px;line-height:30px}
+  .cells{grid-template-columns:repeat(4,minmax(0,1fr));padding:0 var(--s4) var(--s4)}
+  .cell{height:124px}
+  .card-h{padding:var(--s4)}
+  .card-h.wrap{flex-direction:column;align-items:flex-start;gap:var(--s2)}
+  .lower{grid-template-columns:1fr}
+  .years{padding:0 var(--s4) var(--s4);-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- Lucide icons (ISC) -->
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 4 4 16h16z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 20 4 8h16z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+</svg>
+
+<div class="app">
+  <aside class="side">
+    <div class="brand"><span class="mark"><i></i><i></i><i></i><i></i></span><span class="bn">Cellbook</span></div>
+    <nav class="nav">
+      <a href="#"><svg class="i"><use href="#i-grid"/></svg>總覽<span class="en">&nbsp;Overview</span></a>
+      <a href="#" aria-current="page"><svg class="i"><use href="#i-chart"/></svg>回報<span class="en">&nbsp;Returns</span></a>
+      <a href="#"><svg class="i"><use href="#i-list"/></svg>持倉<span class="en">&nbsp;Holdings</span></a>
+      <a href="#"><svg class="i"><use href="#i-activity"/></svg>活動<span class="en">&nbsp;Activity</span></a>
+    </nav>
+    <nav class="nav bottom"><a href="#"><svg class="i"><use href="#i-sliders"/></svg>設定 Settings</a></nav>
+  </aside>
+
+  <main class="main">
+    <div class="head">
+      <div>
+        <div class="crumb"><span class="meta">示範組合 Example portfolio</span><span class="tag">Example data</span></div>
+        <h1>月度回報 Monthly returns</h1>
+      </div>
+      <div class="seg" role="group" aria-label="Year" id="years"></div>
+    </div>
+
+    <section class="card kpis" id="kpis" aria-live="polite"></section>
+
+    <section class="card">
+      <div class="card-h wrap">
+        <h2>每月回報 <span class="meta" style="font-weight:400">% · 月結 · <span id="asof"></span></span></h2>
+        <div class="scale meta" aria-label="Shared colour scale from −6% to +6%">
+          <span class="num">−6%</span><span class="ramp" id="ramp"></span><span class="num">+6%</span><span>· 共用尺度<span class="en"> shared scale</span></span>
+        </div>
+      </div>
+      <div class="cells" id="cells"></div>
+    </section>
+
+    <div class="lower">
+      <section class="card">
+        <div class="card-h"><h2>三年對比 <span class="meta" style="font-weight:400">同一尺度 · same scale</span></h2></div>
+        <div class="years"><div class="ytable" id="ytable"></div></div>
+      </section>
+
+      <div class="states">
+        <section class="card state">
+          <div class="card-h"><h2>基準比較 Benchmark</h2></div>
+          <div class="ghost-cells" aria-hidden="true"></div>
+          <div class="empty"><span class="meta">未選擇基準指數。</span><button class="btn"><svg class="i" style="width:14px;height:14px"><use href="#i-plus"/></svg>選擇基準</button></div>
+        </section>
+        <section class="card state" aria-busy="true">
+          <div class="card-h"><h2>最大回撤 Drawdown</h2><span class="status meta"><span class="spin"></span>計算中</span></div>
+          <div class="skel" aria-hidden="true"></div>
+          <div class="skel-line"></div>
+        </section>
+      </div>
+    </div>
+
+    <footer class="credits meta">
+      <span>Example · data-viz-dashboard · 全部數字均為虛構</span>
+      <a href="../">All examples</a>
+      <a href="https://github.com/therealechan/design-skills/blob/main/data-viz-dashboard/SKILL.md">SKILL.md</a>
+      <a href="https://github.com/therealechan/design-skills">GitHub</a>
+    </footer>
+  </main>
+</div>
+
+<script>
+// Example data only — invented monthly % returns, no money amounts.
+const DATA={
+  2023:[3.3,-2.1,1.4,0.8,-0.5,2.6,1.9,-1.7,-3.9,-0.6,4.8,2.2],
+  2024:[-0.9,1.6,2.2,-2.8,0.4,3.6,1.1,-4.2,2.0,0.7,4.4,-1.3],
+  2025:[2.4,-1.2,-3.4,1.8,3.1,0.6,5.1,-0.8,1.9,2.7,-1.6,0.9]
+};
+const MAX=6; // shared scale for every cell, every year
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const ZH=['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+const fmt=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1)+'%';
+const comp=a=>(a.reduce((p,v)=>p*(1+v/100),1)-1)*100;
+const tint=v=>{const a=0.08+0.42*Math.min(Math.abs(v),MAX)/MAX;return v>=0?`rgba(var(--gain-rgb),${a})`:`rgba(var(--loss-rgb),${a})`};
+const arrow=v=>`<svg class="i" aria-hidden="true"><use href="#i-${v>=0?'up':'down'}"/></svg>`;
+let year=2025;
+
+// ramp legend (5 steps each side)
+document.getElementById('ramp').innerHTML=[-6,-4.5,-3,-1.5,-.3,.3,1.5,3,4.5,6].map(v=>`<i style="background:${tint(v)}"></i>`).join('');
+document.querySelector('.ghost-cells').innerHTML='<i></i>'.repeat(12);
+document.querySelector('.skel').innerHTML=[40,62,30,75,55,20,68,45,80,35,58,50].map(h=>`<i style="height:${h}%"></i>`).join('');
+
+function render(){
+  const d=DATA[year], prev=DATA[year-1];
+  document.getElementById('years').innerHTML=Object.keys(DATA).map(y=>`<button aria-pressed="${+y===year}" data-y="${y}" class="num">${y}</button>`).join('');
+  document.getElementById('asof').textContent=`截至 31 Dec ${year}`;
+  const ytd=comp(d), best=Math.max(...d), worst=Math.min(...d), pos=d.filter(v=>v>0).length;
+  const bi=d.indexOf(best), wi=d.indexOf(worst);
+  const delta=prev?ytd-comp(prev):null;
+  const k=(label,val,sub,cls='')=>`<div class="kpi"><span class="meta">${label}</span><span class="v num ${cls}">${val}</span><span class="meta d">${sub}</span></div>`;
+  document.getElementById('kpis').innerHTML=
+    k('全年回報<span class="en"> Year return</span>',fmt(ytd), delta==null?'首年 · first year':`<span class="${delta>=0?'up':'down'} num">${arrow(delta)}${delta>=0?'+':'−'}${Math.abs(delta).toFixed(1)} pts</span> 對比 ${year-1}`)+
+    k('最佳月份<span class="en"> Best month</span>',fmt(best),`${MON[bi]} ${ZH[bi]}`)+
+    k('最差月份<span class="en"> Worst month</span>',fmt(worst),`${MON[wi]} ${ZH[wi]}`)+
+    k('正回報月份<span class="en"> Positive months</span>',`${pos}<span style="color:var(--ink-3);font-size:18px"> / 12</span>`,`勝率 ${Math.round(pos/12*100)}%`);
+  document.getElementById('cells').innerHTML=d.map((v,i)=>{
+    const h=Math.min(Math.abs(v),MAX)/MAX*50; // % of plot height from baseline
+    const pos=v>=0?`bottom:50%;height:${h}%`:`top:50%;height:${h}%`;
+    const note=i===bi?'<span class="note up">最佳 Best</span>':i===wi?'<span class="note down">最差 Worst</span>':'';
+    return `<div class="cell" style="background:${tint(v)}" title="${MON[i]} ${year}: ${fmt(v)}">
+      <div class="m"><b>${MON[i]}</b><span>${ZH[i]}</span></div>
+      <div class="plot"><span class="base"></span><span class="bar" style="${pos};background:${v>=0?'var(--gain)':'var(--loss)'}"></span></div>
+      <div class="foot"><div class="val num ${v>=0?'up':'down'}">${arrow(v)}${fmt(v)}</div>${note}</div></div>`}).join('');
+  let t='<span></span>'+MON.map(m=>`<span class="h">${m}</span>`).join('')+'<span class="h" style="text-align:right">全年</span>';
+  for(const y of Object.keys(DATA)){
+    const a=DATA[y],cur=+y===year;
+    t+=`<span class="y num ${cur?'cur':''}">${y}</span>`+a.map(v=>`<span class="c num ${v>=0?'up':'down'}" style="background:${tint(v)}">${v>0?'+':v<0?'−':''}${Math.abs(v).toFixed(1)}</span>`).join('')+`<span class="t num ${comp(a)>=0?'up':'down'}">${fmt(comp(a))}</span>`;
+  }
+  document.getElementById('ytable').innerHTML=t;
+}
+document.getElementById('years').addEventListener('click',e=>{const b=e.target.closest('button');if(b){year=+b.dataset.y;render()}});
+render();
+</script>
+</body>
+</html>
