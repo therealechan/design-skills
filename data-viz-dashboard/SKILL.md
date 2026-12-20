@@ -35,6 +35,7 @@ A dashboard's job is to make the next decision obvious. Related numbers belong i
 - Numbers should be tabular (equal-width figures) and aligned by decimal or right edge in columns.
 - Pair a clear, technical Latin numeric face with a matching CJK face when the UI is bilingual, so headers and figures share one rhythm.
 - Use size and weight, not color alone, to rank KPI vs supporting text. A metric label is meta; the value is the title.
+- `tabular-nums` keeps digits equal width but not strings of different lengths. When a count, timer, or price can gain a digit or change unit (9 to 10, 9:59 to 10:00), reserve the widest realistic format with a hidden sample in the same grid cell, or place the number where growth pushes nothing (right-aligned at the end of a row).
 
 ## States, feedback, and onboarding
 
@@ -42,6 +43,10 @@ A dashboard's job is to make the next decision obvious. Related numbers belong i
 - First-run or setup flows can use a short animated checklist so progress is visible without a lecture.
 - Transient system feedback (toasts, banners) should be reserved for agent or system events the user might otherwise miss. Do not toast routine filter changes.
 - Status should be glanceable: success, warning, and failure are distinct in both color and shape/icon.
+
+- Size skeleton bars to the text line-height, not the font-size, and give the skeleton the same padding, gaps, and row count as the typical loaded content. Prefer rendering the real component in a loading state (`<Row loading />`) so the skeleton cannot drift from it.
+- During a refresh, keep usable results visible when they still apply, and mark them as stale rather than blanking the view.
+- If a late result arrives after a click, show the pending state at the final size immediately, then fill it.
 
 ## Do / don't
 
@@ -60,7 +65,8 @@ A dashboard's job is to make the next decision obvious. Related numbers belong i
 - [ ] Figures are tabular and aligned; CJK/Latin pairing is consistent if both appear.
 - [ ] Color is meaningful and not the only signal.
 - [ ] Sidebar, tabs, and filters are quieter than the data.
-- [ ] Loading / empty / error states are designed, not blank.
+- [ ] Loading / empty / error states are designed, not blank, and match the loaded layout's size.
+- [ ] Changing numbers and counts do not shift neighboring text or controls.
 - [ ] Toasts and checklists appear only when they help a real task.
 
 ## Sources
@@ -77,3 +83,4 @@ Principles above are grounded in these bookmarked posts, plus standard dashboard
 - Agentic toasts as system feedback: https://x.com/pitus_/status/2125619571705196849
 - Technical Latin + matching CJK type: https://x.com/Jackywine/status/2117880259546862061
 - Micrographics as rare emphasis: https://x.com/adeebrq/status/2126838769282334768 and https://x.com/kyleanthony/status/2122315387765231827
+- Changing numbers and skeleton sizing: https://github.com/emilkowalski/skills (skills/fix-layout-shift/CATALOG.md) and https://github.com/jakubkrehel/make-interfaces-feel-better (typography.md, feedback.md)

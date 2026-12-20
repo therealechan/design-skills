@@ -13,6 +13,9 @@ Motion should explain what just happened and feel a little physical. A single we
 - Put experience into the interaction detail, not into an extra screen of explanation.
 - If the user would not notice the motion in real use, remove it.
 
+- Before animating, check how often the action happens. Keyboard shortcuts, command palettes, and anything used 100+ times a day get no animation. Actions used tens of times a day (hover, list navigation, row changes) get instant or barely visible feedback. Occasional surfaces (modals, drawers, toasts) get standard motion. Rare or first-time moments (onboarding, success) are where delight belongs.
+- Name the purpose before building: feedback, spatial consistency, state indication, preventing a jarring change, explanation (marketing or onboarding only), or delight (rare moments only). If none fits, do not animate.
+
 ## Physicality and metaphor
 
 - Let the object's motion match its meaning. An upload control can stretch around a file as it passes through; a calendar can feel like a sheet, not a flat grid.
@@ -22,10 +25,26 @@ Motion should explain what just happened and feel a little physical. A single we
 
 ## Timing and restraint
 
-- Use short, decisive durations for small UI (roughly 150–300ms for color/opacity, slightly longer for large spatial moves). Ease-out on enter, a hint of ease-in on exit.
+- Use short, decisive durations for small UI (roughly 150–300ms for color/opacity, slightly longer for large spatial moves). Ease-out on enter and on exit.
 - One hero motion per moment. Accompanying elements may fade or shift slightly; they should not run a second story.
 - Respect reduced-motion preferences: keep the state change, drop or shorten the flourish.
 - Looping motion is for progress or live status only. Idle decorations should not loop forever.
+
+- Durations by element: button press 100-160ms; tooltips and small popovers 125-200ms; dropdowns and selects 150-250ms; modals, drawers, and toasts 200-500ms. Keep other UI motion under 300ms.
+- Ease-out for entering and exiting, ease-in-out for movement on screen, ease for hover and color, linear only for constant motion such as progress or a marquee. Never use ease-in on UI: it starts slow at the moment the user is watching.
+- Built-in CSS easings are weak for deliberate motion. Use the project's motion tokens; if none exist, add `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)` and `--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1)` rather than a parallel set.
+- Animate `transform` and `opacity` (plus `clip-path` where it fits). Do not animate `width`, `height`, `margin`, `padding`, `top`, or `left`, except accordion height, which has no transform equivalent. Never use `transition: all`.
+- Never enter from `scale(0)`. Start from `scale(0.9-0.97)` with `opacity: 0`.
+- Use CSS transitions, not keyframes, for anything the user can trigger twice quickly (toasts, toggles, menus), so a reversal continues from the current position. Use springs for gestures, because they carry velocity through an interruption. Keep bounce at 0.1-0.3 and mostly out of UI.
+- Popovers, menus, and tooltips scale from their trigger (`transform-origin` from the positioning primitive, for example `var(--radix-popover-content-transform-origin)`), including when the popup flips sides. Centered modals are exempt.
+- Exit along the path of entry: a toast that slides in from the bottom leaves through the bottom. Use a short fixed exit distance (for example `translateY(-12px)`) rather than a percentage of the element's height.
+- Use the cheapest tool that works: CSS transitions for hover, press, and toggles; CSS `@starting-style` for mount; CSS animation for predetermined motion that must stay smooth while the page loads; a motion library only for springs, layout or exit animations, and gestures.
+- Gate hover motion behind `@media (hover: hover) and (pointer: fine)`, because touch fires false hovers on tap.
+- For an occasional button press, a scale to 0.96 over about 150ms is enough, with a static pressed cue kept for reduced motion. Skip press scaling on repeated toolbar actions and large rows.
+- Stagger only when order matters, about 30-100ms between groups, and only for occasional introductions. Keep routine screens, long lists, and frequently reopened menus immediate.
+- A closed panel at zero opacity can still take keyboard focus. Use the primitive's focus handling, or set `inert` while closed and clear it on reopen. Never delay dismissal to finish an exit animation.
+- For a meaningful icon swap (copy to checkmark), stack both glyphs in one fixed-size slot and keep the button's name and focus. Skip choreography for a toolbar icon that only changes color on hover.
+- When feel is uncertain, replay at normal speed, then at 10% speed or 2-5x duration, to find jumps and out-of-sync properties.
 
 ## Feedback patterns
 
@@ -42,6 +61,8 @@ Motion should explain what just happened and feel a little physical. A single we
 - Don't: add bounce or parallax to every card and hover.
 - Don't: start several long animations at once on page load.
 - Don't: rely on motion alone to convey a state the user must understand at a glance.
+- Don't: use `ease-in`, `scale(0)` entrances, `transition: all`, or keyframes on rapidly retriggered elements.
+- Don't: animate keyboard shortcuts or actions used 100+ times a day.
 
 ## Review checklist
 
@@ -52,6 +73,10 @@ Motion should explain what just happened and feel a little physical. A single we
 - [ ] Reduced-motion is respected.
 - [ ] Toasts/progress/toggles are readable as status even if the flourish is ignored.
 - [ ] Nothing loops without a live reason.
+- [ ] Frequent and keyboard-triggered actions are instant or nearly so.
+- [ ] No `ease-in`, `scale(0)`, or `transition: all`; durations fit the element and stay under 300ms outside modals, drawers, and toasts.
+- [ ] Anchored popups scale from their trigger; exits follow the entry path and reverse cleanly.
+- [ ] Hover motion is gated to hover-capable fine pointers.
 
 ## Sources
 
@@ -67,3 +92,5 @@ Principles above are grounded in these bookmarked posts, plus common motion prac
 - Agentic toasts: https://x.com/pitus_/status/2125619571705196849
 - File-upload animation reference: https://x.com/dev_TEMITAYO/status/2118775706914353203
 - Simple motion tools for non-specialists: https://x.com/abduzeedo/status/2115976186711134655
+- Frequency gate, easing and duration tables, interruption and exit rules: https://github.com/emilkowalski/skills (skills/animate, skills/review-animations)
+- Popup origins, press feedback, icon swaps, hover gating: https://github.com/jakubkrehel/make-interfaces-feel-better
